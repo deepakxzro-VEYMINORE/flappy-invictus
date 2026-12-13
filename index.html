@@ -91,19 +91,23 @@ function beep(freq=440,dur=.08,type="sine",vol=.035){if(!soundOn)return;try{audi
 function hud(){ui.score.textContent=score;ui.coins.textContent=coinCount;ui.lives.textContent=lives;ui.level.textContent=level}
 function platform(x,y,w,h=24){platforms.push({x,y,w,h})}
 function buildWorld(){
- platforms=[];coins=[];enemies=[];gems=[];decor=[];worldWidth=2200+level*350;
+ platforms=[];coins=[];enemies=[];gems=[];decor=[];worldWidth=2200+level*420;
  platform(0,470,520,100);let x=560;
  while(x<worldWidth-180){
-  const gap=35+Math.random()*25,len=300+Math.random()*130;
+  const gap=Math.max(24,42-level*1.2)+Math.random()*24,len=280+Math.random()*140;
   platform(x,470,len,100);
   if(Math.random()<.9)platform(x+35,385-Math.random()*25,130+Math.random()*100,18);
   if(Math.random()<.35)platform(x+len*.62,350-Math.random()*20,110,18);
-  if(Math.random()<.35)enemies.push({x:x+len*.45,y:430,min:x+20,max:x+len-55,v:(.45+level*.07)*(Math.random()<.5?-1:1),alive:true});
+  if(Math.random()<Math.min(.82,.42+level*.035)){
+   const type=["walker","walker","flyer","jumper"][Math.floor(Math.random()*(level<2?2:4))];
+   enemies.push({type,x:x+len*.45,y:type==="flyer"?300:430,baseY:type==="flyer"?300:430,min:x+20,max:x+len-55,v:(.55+level*.075)*(Math.random()<.5?-1:1),vy:0,jumpTimer:45+Math.random()*70,phase:Math.random()*6.28,alive:true});
+  }
+  if(level>=4&&Math.random()<.25)enemies.push({type:"walker",x:x+len*.72,y:430,baseY:430,min:x+len*.58,max:x+len-30,v:(.65+level*.06),vy:0,jumpTimer:60,phase:0,alive:true});
   x+=len+gap;
  }
  platform(worldWidth-180,470,220,100);
  for(let i=0;i<Math.floor(worldWidth/85);i++)coins.push({x:120+i*85+Math.random()*22,y:260+Math.sin(i*.7)*55,taken:false});
- for(let i=0;i<level+4;i++)gems.push({x:500+i*(worldWidth-850)/(level+1),y:255-Math.random()*80,taken:false});
+ for(let i=0;i<Math.min(level+4,14);i++)gems.push({x:500+i*(worldWidth-850)/Math.max(1,level+1),y:255-Math.random()*80,taken:false});
  for(let i=0;i<35;i++)decor.push({x:Math.random()*worldWidth,y:Math.random()*350,s:1+Math.random()*2});
 }
 function startGame(next=1){level=next;score=0;coinCount=0;lives=5;checkpoint=70;camera=0;player.x=70;player.y=350;player.vx=0;player.vy=0;player.inv=0;player.shield=0;buildWorld();hud();mode="play";ui.overlay.style.display="none";beep(520,.12)}
@@ -111,9 +115,9 @@ function show(title,desc,button,action){mode="overlay";ui.title.textContent=titl
 function resume(){mode="play";ui.overlay.style.display="none";last=performance.now()}
 function pause(){if(mode==="play")show("PAUSED","Your adventure is waiting.","RESUME",resume)}
 function end(win){
- if(win){score+=100*level;high=Math.max(high,score);localStorage.setItem("invictusBest",high);localStorage.setItem("invictusLevel",Math.max(unlocked,Math.min(5,level+1)));playSfx("victory");
-  if(level<5)show("WORLD CLEAR! ✦","You cleared World "+level+". Bonus +"+100*level+" points.\nBest score: "+high,"NEXT WORLD",()=>startGame(level+1));
-  else show("CHAMPION! 🏆","You completed all 5 worlds!\nFinal score: "+score,"PLAY AGAIN",()=>startGame(1));
+ if(win){score+=100*level;high=Math.max(high,score);localStorage.setItem("invictusBest",high);localStorage.setItem("invictusLevel",Math.max(unlocked,Math.min(10,level+1)));playSfx("victory");
+  if(level<10)show("LEVEL CLEAR! ✦","You cleared Level "+level+". Bonus +"+100*level+" points.\nBest score: "+high,"NEXT WORLD",()=>startGame(level+1));
+  else show("CHAMPION! 🏆","You completed all 10 levels!\nFinal score: "+score,"PLAY AGAIN",()=>startGame(1));
  }else{high=Math.max(high,score);localStorage.setItem("invictusBest",high);playSfx("lose");show("GAME OVER","Score: "+score+" · Best: "+high+"\nTry again and beat your record.","RETRY",()=>startGame(level))}
 }
 function hit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
@@ -136,7 +140,19 @@ function update(dt){
  if(player.y>H+100){hurt();if(mode!=="play")return}
  for(const c of coins)if(!c.taken&&Math.abs(player.x+16-c.x)<24&&Math.abs(player.y+22-c.y)<28){c.taken=true;score+=10;coinCount++;burst(c.x,c.y,"#ffd166",8);playSfx("coin")}
  for(const g of gems)if(!g.taken&&Math.abs(player.x+16-g.x)<25&&Math.abs(player.y+22-g.y)<30){g.taken=true;player.shield=1;score+=50;burst(g.x,g.y,"#55e6ff",18);beep(900,.16)}
- for(const e of enemies)if(e.alive){e.x+=e.v*s;if(e.x<e.min||e.x>e.max)e.v*=-1;if(hit(player,{x:e.x,y:e.y,w:34,h:38})){if(player.vy>1&&oldY+player.h<e.y+20){e.alive=false;player.vy=-8;score+=25;burst(e.x,e.y,"#ff8b8b");playSfx("enemy")}else{playSfx("enemy");hurt()}}}
+ for(const e of enemies)if(e.alive){
+  e.x+=e.v*s;
+  if(e.x<e.min||e.x>e.max)e.v*=-1;
+  if(e.type==="flyer"){e.y=e.baseY+Math.sin(performance.now()/360+e.phase)*25}
+  if(e.type==="jumper"){
+   e.jumpTimer-=s;e.vy+=.42*s;e.y+=e.vy*s;
+   if(e.y>=430){e.y=430;e.vy=0;if(e.jumpTimer<=0){e.vy=-7.2;e.jumpTimer=65+Math.random()*45}}
+  }
+  if(hit(player,{x:e.x,y:e.y,w:34,h:38})){
+   if(player.vy>1&&oldY+player.h<e.y+20){e.alive=false;player.vy=-8;score+=25;burst(e.x,e.y,"#ff8b8b");playSfx("enemy")}
+   else{playSfx("enemy");hurt()}
+  }
+ }
  if(player.inv>0)player.inv-=s;
  if(player.x>checkpoint+420)checkpoint=Math.min(worldWidth-250,Math.floor(player.x/450)*450);
  if(player.x>worldWidth-110){end(true);return}
@@ -146,7 +162,12 @@ function update(dt){
 }
 function rr(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 function background(){
- const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,level%2?"#142b50":"#211d49");g.addColorStop(1,"#69a9bd");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ const palettes=[
+  ["#142b50","#69a9bd"],["#351d50","#c078a8"],["#183d38","#7abf83"],
+  ["#3c2448","#e08b62"],["#102c46","#5c9bd1"]
+ ];
+ const palette=palettes[(level-1)%palettes.length];
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,palette[0]);g.addColorStop(1,palette[1]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  ctx.fillStyle=level%2?"#ffe7a3":"#d4b9ff";ctx.beginPath();ctx.arc(790,100,42,0,Math.PI*2);ctx.fill();
  for(let i=0;i<9;i++){let x=((i*180-camera*.18)%(W+200)+W+200)%(W+200)-70,y=95+(i%3)*55;ctx.fillStyle="#ffffff20";ctx.beginPath();ctx.arc(x,y,25,0,7);ctx.arc(x+28,y-12,32,0,7);ctx.arc(x+62,y,24,0,7);ctx.fill()}
  for(let i=0;i<7;i++){let x=i*190-camera*.35;ctx.fillStyle="#142f4960";ctx.beginPath();ctx.moveTo(x,470);ctx.lineTo(x+90,270+(i%3)*35);ctx.lineTo(x+190,470);ctx.fill()}
@@ -156,7 +177,17 @@ function drawWorld(){
  for(const p of platforms){let x=p.x-camera;if(x+p.w<0||x>W)continue;rr(x,p.y,p.w,p.h,5,"#563d48");rr(x,p.y,p.w,10,4,"#48d18b");ctx.fillStyle="#a56d58";for(let bx=x+14;bx<x+p.w-8;bx+=38)ctx.fillRect(bx,p.y+24,20,7)}
  for(const c of coins)if(!c.taken){let x=c.x-camera;ctx.fillStyle="#ffd166";ctx.beginPath();ctx.arc(x,c.y,10,0,7);ctx.fill();ctx.strokeStyle="#fff2bd";ctx.lineWidth=3;ctx.stroke();ctx.fillStyle="#80511a";ctx.font="bold 12px Arial";ctx.fillText("I",x-2,c.y+4)}
  for(const g of gems)if(!g.taken){let x=g.x-camera;ctx.save();ctx.translate(x,g.y);ctx.rotate(Math.PI/4);rr(-9,-9,18,18,4,"#55e6ff");ctx.restore();ctx.fillStyle="#fff";ctx.fillRect(x-2,g.y-4,3,3)}
- for(const e of enemies)if(e.alive){let x=e.x-camera;rr(x,e.y,34,38,10,"#c44c73");rr(x+6,e.y+10,7,8,2,"#fff");rr(x+21,e.y+10,7,8,2,"#fff");rr(x+8,e.y+28,18,4,2,"#692843")}
+ for(const e of enemies)if(e.alive){
+  let x=e.x-camera;
+  if(e.type==="flyer"){
+   rr(x-5,e.y+9,12,18,8,"#77e6ff");rr(x+27,e.y+9,12,18,8,"#77e6ff");
+   rr(x,e.y,34,30,10,"#4778d9");rr(x+7,e.y+9,6,7,2,"#fff");rr(x+21,e.y+9,6,7,2,"#fff");
+  }else if(e.type==="jumper"){
+   rr(x,e.y+5,34,33,12,"#9b62d4");rr(x+6,e.y+13,7,8,2,"#fff");rr(x+21,e.y+13,7,8,2,"#fff");rr(x+5,e.y,8,8,3,"#d9b6ff");rr(x+21,e.y,8,8,3,"#d9b6ff");
+  }else{
+   rr(x,e.y,34,38,10,"#c44c73");rr(x+6,e.y+10,7,8,2,"#fff");rr(x+21,e.y+10,7,8,2,"#fff");rr(x+8,e.y+28,18,4,2,"#692843");
+  }
+ }
  const gx=worldWidth-85-camera;ctx.fillStyle="#dce8ff";ctx.fillRect(gx,320,7,150);ctx.fillStyle="#ffd166";ctx.beginPath();ctx.moveTo(gx+7,322);ctx.lineTo(gx+72,345);ctx.lineTo(gx+7,369);ctx.fill();ctx.fillStyle="#55e6ff";ctx.beginPath();ctx.arc(gx+38,346,6,0,7);ctx.fill();
  for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/40);ctx.fillStyle=p.color;ctx.fillRect(p.x-camera,p.y,5,5)}ctx.globalAlpha=1;
 }
@@ -177,7 +208,7 @@ window.addEventListener("keyup",e=>{if(e.key==="ArrowLeft"||e.key.toLowerCase()=
 ui.main.onclick=()=>startGame(1);
 ui.sound.onclick=()=>{soundOn=!soundOn;ui.sound.textContent=soundOn?"🔊 SOUND ON":"🔇 SOUND OFF";beep(500,.06)};
 $("pauseBtn").onclick=pause;
-ui.desc.textContent="EASY MODE ON! Five worlds, smoother jumps, slower enemies and 5 lives. Collect coins and reach the portal. You got this!";
+ui.desc.textContent="10 LEVELS! Three enemy types: walkers, flying enemies and jumpers. Difficulty increases as you progress. Collect coins, grab shield gems and reach the portal!";
 hud();draw();requestAnimationFrame(loop);
 })();
 </script>
