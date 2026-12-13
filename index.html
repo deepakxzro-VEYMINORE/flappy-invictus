@@ -1,51 +1,64 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>INVICTUS Devil Mode</title>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#080812">
+<title>INVICTUS — Devil Mode</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#090812;color:white;font-family:Arial;touch-action:none}#app{max-width:960px;margin:auto;padding:10px}header{display:flex;justify-content:space-between;color:#ff557b;font-weight:bold;margin-bottom:8px}#stage{position:relative}canvas{width:100%;display:block;border:1px solid #69344f;border-radius:12px;background:#171226}#overlay{position:absolute;inset:0;display:grid;place-items:center;background:#090812dd;text-align:center;padding:12px}.panel{background:#211528;border:1px solid #85405e;border-radius:14px;padding:18px;max-width:390px}h1{color:#ff557b;margin:8px}p{font-size:13px;line-height:1.5;color:#ddd}button{padding:12px 17px;border:1px solid #75435b;border-radius:10px;background:#352039;color:white;font-weight:bold}.primary{background:#ed3e70;border:0}#controls{display:flex;justify-content:space-between;padding-top:10px}.group{display:flex;gap:8px}.ctrl{width:65px;height:55px;font-size:22px}#jump{width:110px;font-size:14px}.hint{text-align:center;color:#8f879e;font-size:10px;margin-top:7px}
-</style></head><body><div id="app">
-<header><span>⚠ INVICTUS / DEVIL MODE</span><span>LEVEL <b id="lv">1</b> · DEATHS <b id="deaths">0</b></span></header>
-<div id="stage"><canvas id="c" width="960" height="540"></canvas><div id="overlay"><div class="panel"><small>PLAYABLE PROTOTYPE</small><h1 id="title">DEVIL MODE</h1><p id="msg">Looks easy. It isn't.<br>Reach the red exit. Trust nothing.</p><button class="primary" id="start">START LEVEL</button><p>Move ◀ ▶ / A D · Jump SPACE / ⬆</p></div></div></div>
-<div id="controls"><div class="group"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div><button class="ctrl" id="jump">⬆ JUMP</button></div><div class="hint">Hold mobile buttons · Desktop: A/D or arrows, Space to jump</div></div>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080812;color:#f7f7ff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none}body{display:flex;align-items:center;justify-content:center}.game{width:min(100vw,960px);height:min(100dvh,720px);display:flex;flex-direction:column;padding:10px;gap:8px}.top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;letter-spacing:.08em}.brand{color:#b6a1ff}.stats{font-size:12px;color:#d4d0e8;letter-spacing:.03em}.stage{position:relative;flex:0 0 auto;width:100%;aspect-ratio:16/9;max-height:55vh;min-height:0;border:1px solid #40305e;border-radius:16px;overflow:hidden;background:#111020;box-shadow:0 0 35px #7b35ff22}canvas{display:block;width:100%;height:100%;touch-action:none}.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#080812d9;padding:22px;text-align:center}.panel{max-width:440px}.panel h1{font-size:clamp(26px,7vw,48px);margin:0 0 8px;color:#d9c8ff}.panel p{color:#d3cde4;line-height:1.5}.btn{border:0;border-radius:12px;padding:13px 22px;background:linear-gradient(135deg,#9b5cff,#5e2cc7);color:white;font-weight:900;font-size:15px;letter-spacing:.04em}.btn:active,.ctrl:active{transform:scale(.96)}.bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:76px}.pad{display:flex;gap:10px}.ctrl{width:64px;height:62px;border:1px solid #7250a6;border-radius:16px;background:#211735;color:#fff;font-size:25px;font-weight:900;touch-action:none;user-select:none}.jump{width:94px;background:#42216a;border-color:#a56cff;font-size:14px}.hint{font-size:11px;color:#a9a2bd;text-align:center;flex:1}@media(min-width:700px){.game{padding:14px}.ctrl{width:72px;height:62px}}
+</style>
+</head><body>
+<main class="game"><header class="top"><div class="brand">✦ INVICTUS / DEVIL MODE</div><div class="stats"><span id="levelText">LEVEL 1 / 5</span>　<span id="coinText">◆ 0</span></div></header>
+<section class="stage"><canvas id="game" aria-label="INVICTUS Devil Mode platform game"></canvas><div class="overlay" id="overlay"><div class="panel"><h1>DEVIL MODE</h1><p>Reach the exit. Watch the floor. Not every safe-looking platform is safe.</p><button class="btn" id="startBtn">START GAME</button></div></div></section>
+<footer class="bottom"><div class="pad"><button class="ctrl" id="left" aria-label="Move left">◀</button><button class="ctrl" id="right" aria-label="Move right">▶</button></div><div class="hint">Move • Jump • Survive the traps<br>Keyboard: A / D or ← / → · Space to jump</div><button class="ctrl jump" id="jump">JUMP</button></footer></main>
 <script>
-(()=>{const c=document.getElementById('c'),g=c.getContext('2d'),$=id=>document.getElementById(id),W=960,H=540;
-const maps=[
-{len:1500,plats:[[0,460,370,80],[420,460,260,80],[740,460,300,80],[1080,460,420,80]],traps:[['drop',250,95,205],['spike',520,90,470],['pit',820,95,770]],exit:1370,name:'The Friendly Floor'},
-{len:1750,plats:[[0,460,280,80],[340,420,180,25],[590,460,250,80],[910,405,170,25],[1150,460,600,80]],traps:[['spike',360,80,315],['drop',680,100,635],['fake',930,145,875],['spike',1260,120,1200]],exit:1630,name:'Trust Issues'},
-{len:1950,plats:[[0,460,310,80],[370,430,180,25],[610,460,250,80],[930,420,190,25],[1190,460,220,80],[1480,420,180,25],[1730,460,220,80]],traps:[['pit',205,100,165],['spike',405,75,375],['drop',690,95,640],['spike',980,100,930],['fake',1200,200,1140],['spike',1510,80,1470]],exit:1840,name:'Exit? Nope.'}];
-const sounds={
- jump:new Audio('hmmmhmmm.mp3'),
- hit:new Audio('naa-kuri-vecha.mp3'),
- win:new Audio('seeman-buhaha.mp3'),
- lose:new Audio('athu-avalotha.mp3'),
- coin:new Audio('coin-collect.mp3')
-};
-Object.values(sounds).forEach(a=>{a.preload='auto';a.volume=.8});
-function sound(name){const a=sounds[name];if(!a)return;try{a.currentTime=0;const q=a.play();if(q&&q.catch)q.catch(()=>{});}catch(e){}}
-let level=1,deaths=0,playing=false,cam=0,last=0,keys={l:false,r:false},p={x:55,y:390,w:28,h:40,vx:0,vy:0,ground:false},plats=[],traps=[],coins=[],exit=0;
-function build(){let m=maps[level-1];plats=m.plats.map(a=>({x:a[0],y:a[1],w:a[2],h:a[3],gone:false}));traps=m.traps.map(t=>({type:t[0],x:t[1],w:t[2],trigger:t[3],active:false,timer:0,done:false,visible:false}));exit=m.exit;
-coins=m.plats.filter(a=>a[2]>100).map((a,i)=>({x:a[0]+Math.min(90,a[2]/2),y:a[1]-34,r:10,taken:false}));
-p={x:55,y:390,w:28,h:40,vx:0,vy:0,ground:false};cam=0;playing=true;$('lv').textContent=level;$('overlay').style.display='none'}
-function panel(t,m,b){playing=false;$('title').textContent=t;$('msg').innerHTML=m;$('start').textContent=b;$('overlay').style.display='grid'}
-function die(){if(!playing)return;sound('hit');sound('lose');deaths++;$('deaths').textContent=deaths;panel('GOTCHA!','That floor was a trap.<br>Try again?','RETRY')}
-function next(){sound('win');if(level<3){level++;build()}else{panel('YOU SURVIVED!','You cleared the 3-level prototype.<br>More devil traps can come next.','PLAY AGAIN');level=1}}
-function update(dt){if(!playing)return;let s=Math.min(dt/16.67,2),old=p.y;p.vx=(keys.l?-3.7:0)+(keys.r?3.7:0);p.x=Math.max(0,p.x+p.vx*s);p.vy=Math.min(12,p.vy+.55*s);p.y+=p.vy*s;p.ground=false;
-for(let a of plats)if(!a.gone&&p.x+p.w>a.x&&p.x<a.x+a.w&&p.y+p.h>a.y&&p.y<a.y+a.h&&p.vy>=0&&old+p.h<=a.y+14){p.y=a.y-p.h;p.vy=0;p.ground=true}
-for(let t of traps){if(!t.active&&!t.done&&p.x+p.w>t.trigger){t.active=true;t.timer=0}if(t.active){t.timer+=s;if(t.type==='drop'&&t.timer>12){let a=plats.find(a=>Math.abs(a.x-t.x)<3);if(a){a.y+=Math.min(20,(t.timer-12)*1.2);if(a.y>560)a.gone=true}}
-if(t.type==='spike'&&t.timer>14)t.visible=true;if(t.type==='pit'&&t.timer>10){let a=plats.find(a=>a.x<=t.x&&a.x+a.w>=t.x+t.w);if(a)a.gone=true}if(t.type==='fake'&&t.timer>8){exit-=220;t.done=true}}
-if(t.type==='spike'&&t.visible&&p.x+p.w>t.x&&p.x<t.x+t.w&&p.y+p.h>420)die()}
-for(const coin of coins){if(!coin.taken&&p.x+p.w>coin.x-coin.r&&p.x<coin.x+coin.r&&p.y+p.h>coin.y-coin.r&&p.y<coin.y+coin.r){coin.taken=true;sound('coin')}}
-if(p.y>560)die();if(p.x+p.w>exit&&p.x<exit+50&&p.y+p.h>350)next();cam=Math.max(0,Math.min(maps[level-1].len-W,p.x-300))}
-function draw(){let b=g.createLinearGradient(0,0,0,H);b.addColorStop(0,'#17142c');b.addColorStop(1,'#35182c');g.fillStyle=b;g.fillRect(0,0,W,H);
-for(let i=0;i<13;i++){g.fillStyle='#6e315044';g.fillRect((i*100-cam*.2)%(W+100),300-(i%3)*25,55,240)}
-for(let a of plats)if(!a.gone){g.fillStyle='#29263d';g.fillRect(a.x-cam,a.y,a.w,a.h);g.fillStyle='#ad3d65';g.fillRect(a.x-cam,a.y,a.w,7)}
-for(let t of traps)if(t.type==='spike'&&t.visible){g.fillStyle='#ff456f';for(let xx=t.x-cam;xx<t.x+t.w-cam;xx+=22){g.beginPath();g.moveTo(xx,460);g.lineTo(xx+11,420);g.lineTo(xx+22,460);g.fill()}}
-for(const coin of coins)if(!coin.taken){g.fillStyle='#ffd166';g.beginPath();g.arc(coin.x-cam,coin.y,coin.r,0,Math.PI*2);g.fill();g.fillStyle='#8b5a18';g.font='bold 12px Arial';g.fillText('$',coin.x-cam-4,coin.y+4)}
-g.fillStyle='#ff315f';g.fillRect(exit-cam,365,48,95);g.fillStyle='#ffd166';g.beginPath();g.arc(exit-cam+36,415,4,0,7);g.fill();g.fillStyle='#fff';g.font='bold 14px Arial';g.fillText('EXIT',exit-cam,350);
-g.fillStyle='#55e6ff';g.fillRect(p.x-cam+4,p.y+13,20,25);g.fillStyle='#efc39c';g.fillRect(p.x-cam+5,p.y,19,17);g.fillStyle='#211a31';g.fillRect(p.x-cam+4,p.y,21,6);g.fillStyle='#ff476f';g.fillRect(p.x-cam+2,p.y+24,25,5);
-g.fillStyle='#fff';g.font='13px Arial';g.fillText(maps[level-1].name,18,28)}
-function loop(t){let dt=Math.min(40,t-last||16);last=t;update(dt);draw();requestAnimationFrame(loop)}
-function bind(id,k){let e=$(id);e.addEventListener('pointerdown',v=>{v.preventDefault();keys[k]=true});['pointerup','pointercancel','pointerleave'].forEach(v=>e.addEventListener(v,()=>keys[k]=false))}
-bind('left','l');bind('right','r');function jump(e){e.preventDefault();if(playing&&p.ground){p.vy=-13;p.ground=false;sound('jump')}}$('jump').addEventListener('pointerdown',jump);
-window.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.l=true;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.r=true;if(e.code==='Space'||e.key==='ArrowUp')jump(e)});window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.l=false;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.r=false});
-$('start').onclick=build;draw();requestAnimationFrame(loop)})();
+(()=>{'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),overlay=document.getElementById('overlay'),startBtn=document.getElementById('startBtn'),levelText=document.getElementById('levelText'),coinText=document.getElementById('coinText');
+const sounds={jump:new Audio('hmmmhmmm.mp3'),hit:new Audio('naa-kuri-vecha.mp3'),win:new Audio('seeman-buhaha.mp3'),lose:new Audio('athu-avalotha.mp3'),coin:new Audio('coin-collect.mp3')};
+Object.values(sounds).forEach(a=>{a.preload='auto';a.volume=.75});
+function play(name){const a=sounds[name];if(!a)return;try{a.pause();a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{});}catch(_){}}
+let W=800,H=440,scale=1,level=0,coins=0,running=false,ended=false,nextLevelPending=false,frame=0,last=0,raf=0,keys={left:false,right:false},jumpQueued=false,player,platforms=[],hazards=[],collectibles=[],exit,particles=[];
+const levelDefs=[
+ {name:'Warm-up',floor:370,plats:[[0,370,800,70]],spikes:[[310,350,52,20],[550,350,50,20]],coins:[[190,330],[470,330]],exitX:735},
+ {name:'Trust Issues',floor:370,plats:[[0,370,205,70],[275,370,190,70],[535,370,265,70],[205,300,70,14]],spikes:[[145,350,48,20],[370,350,55,20],[620,350,55,20]],coins:[[235,265],[485,330]],exitX:735,vanish:[1]},
+ {name:'Floor Is Lava-ish',floor:370,plats:[[0,370,145,70],[220,330,115,14],[410,285,115,14],[610,370,190,70]],spikes:[[95,350,42,20],[275,310,45,20],[465,265,45,20]],coins:[[165,310],[365,285],[565,320]],exitX:735},
+ {name:'The Fake Promise',floor:370,plats:[[0,370,800,70],[220,315,95,14],[470,315,95,14]],spikes:[[165,350,55,20],[365,350,65,20],[590,350,55,20]],coins:[[265,275],[515,275]],exitX:735,fakeExit:true,triggerX:560},
+ {name:'Devil’s Last Laugh',floor:370,plats:[[0,370,150,70],[220,335,100,14],[390,300,100,14],[560,335,90,14],[700,370,100,70]],spikes:[[95,350,45,20],[245,315,48,20],[420,280,48,20],[585,315,48,20]],coins:[[175,310],[345,270],[515,300],[675,330]],exitX:750,movingSpike:true}
+];
+function resize(){const r=canvas.getBoundingClientRect();const d=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.floor(r.width*d));canvas.height=Math.max(1,Math.floor(r.height*d));W=800;H=440;scale=Math.min(canvas.width/W,canvas.height/H);ctx.setTransform(scale,0,0,scale,0,0)}
+new ResizeObserver(resize).observe(canvas);resize();
+function rect(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function loadLevel(i){level=i;const d=levelDefs[level];platforms=d.plats.map((p,n)=>({x:p[0],y:p[1],w:p[2],h:p[3],alive:true,vanish:d.vanish&&d.vanish.includes(n),timer:0}));hazards=d.spikes.map((p,n)=>({x:p[0],y:p[1],w:p[2],h:p[3],baseX:p[0],moving:!!d.movingSpike&&n===2}));collectibles=d.coins.map(p=>({x:p[0],y:p[1],taken:false}));exit={x:d.exitX,y:320,w:30,h:50,fake:false};player={x:35,y:310,w:24,h:36,vx:0,vy:0,onGround:false,invuln:0};frame=0;levelText.textContent=`LEVEL ${level+1} / ${levelDefs.length}`;coinText.textContent=`◆ ${coins}`;}
+function start(){coins=0;ended=false;running=true;overlay.style.display='none';loadLevel(0);last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+function show(title,msg,button){running=false;ended=true;overlay.style.display='flex';overlay.querySelector('h1').textContent=title;overlay.querySelector('p').textContent=msg;startBtn.textContent=button;}
+function die(){if(!running)return;play('hit');play('lose');show('GAME OVER','The devil got you. Try the level again.','RETRY');}
+function complete(){if(!running)return;play('win');if(level===levelDefs.length-1){show('YOU BEAT DEVIL MODE!',`All 5 levels cleared. Coins collected: ${coins}.`,'PLAY AGAIN');}else{running=false;overlay.style.display='flex';overlay.querySelector('h1').textContent='LEVEL CLEARED!';overlay.querySelector('p').textContent=`Level ${level+1} complete. Get ready for the next trap.`;startBtn.textContent='NEXT LEVEL';nextLevelPending=true;}}
+function jump(){if(player&&player.onGround&&running){player.vy=-510;player.onGround=false;play('jump')}}
+function update(dt){frame+=dt;const d=levelDefs[level];player.vx=(keys.right?220:0)-(keys.left?220:0);if(jumpQueued)jump();jumpQueued=false;player.vy=Math.min(player.vy+1250*dt,760);player.x+=player.vx*dt;player.x=Math.max(0,Math.min(W-player.w,player.x));
+let oldY=player.y;player.y+=player.vy*dt;player.onGround=false;
+for(const p of platforms){if(!p.alive)continue;if(player.vy>=0&&oldY+player.h<=p.y+5&&player.y+player.h>=p.y&&player.x+player.w>p.x&&player.x<p.x+p.w){player.y=p.y-player.h;player.vy=0;player.onGround=true;if(p.vanish){p.timer+=dt;if(p.timer>.45)p.alive=false;}}}
+if(player.y>H+40){die();return}
+for(const h of hazards){if(h.moving){h.x=h.baseX+Math.sin(frame*3)*42}if(rect(player,h)){die();return}}
+for(const c of collectibles){if(!c.taken&&Math.abs((player.x+player.w/2)-c.x)<20&&Math.abs((player.y+player.h/2)-c.y)<22){c.taken=true;coins++;coinText.textContent=`◆ ${coins}`;play('coin')}}
+if(d.fakeExit&&player.x> d.triggerX&&!exit.fake){exit.fake=true;exit.x=650;hazards.push({x:560,y:350,w:65,h:20,baseX:560,moving:false})}
+if(rect(player,exit)){complete();return}
+}
+function draw(){ctx.clearRect(0,0,W,H);const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#15102b');grad.addColorStop(1,'#090a16');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+for(let i=0;i<55;i++){let x=(i*137)%W,y=(i*71)%H;ctx.fillStyle='#bba5ff22';ctx.fillRect(x,y,2,2)}
+ctx.fillStyle='#24163c';ctx.fillRect(0,400,W,40);
+for(const p of platforms){if(!p.alive)continue;ctx.fillStyle=p.vanish?'#8c5b9c':'#4b3470';ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle='#b98bff';ctx.fillRect(p.x,p.y,p.w,4)}
+for(const h of hazards){ctx.fillStyle='#ff416d';ctx.beginPath();ctx.moveTo(h.x,h.y+h.h);ctx.lineTo(h.x+h.w/2,h.y);ctx.lineTo(h.x+h.w,h.y+h.h);ctx.closePath();ctx.fill()}
+for(const c of collectibles){if(c.taken)continue;ctx.fillStyle='#ffd65a';ctx.beginPath();ctx.arc(c.x,c.y,8,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff1a8';ctx.lineWidth=2;ctx.stroke()}
+ctx.fillStyle=exit.fake?'#ff4d6d':'#5dffb0';ctx.fillRect(exit.x,exit.y,exit.w,exit.h);ctx.fillStyle='#101018';ctx.fillRect(exit.x+8,exit.y+12,5,5);ctx.fillRect(exit.x+18,exit.y+12,5,5);
+// Player: simple readable character
+ctx.fillStyle='#f2eaff';ctx.fillRect(player.x+4,player.y,16,15);ctx.fillStyle='#9d65ff';ctx.fillRect(player.x,player.y+15,player.w,21);ctx.fillStyle='#171022';ctx.fillRect(player.x+8,player.y+6,3,3);ctx.fillRect(player.x+15,player.y+6,3,3);
+ctx.fillStyle='#e8ddff';ctx.font='bold 13px system-ui';ctx.fillText(levelDefs[level].name,18,26);
+}
+function loop(now){if(!running)return;let dt=Math.min((now-last)/1000,.033);last=now;update(dt);if(running){draw();raf=requestAnimationFrame(loop)}}
+function bindHold(id,key){const el=document.getElementById(id);const down=e=>{e.preventDefault();keys[key]=true};const up=e=>{e.preventDefault();keys[key]=false};el.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,up));}
+bindHold('left','left');bindHold('right','right');document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jumpQueued=true});
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' ','a','d','A','D'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=true;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=true;if(e.key===' '||e.key==='ArrowUp'||e.key.toLowerCase()==='w')jumpQueued=true});window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=false;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=false});
+startBtn.onclick=()=>{if(nextLevelPending){nextLevelPending=false;running=true;overlay.style.display='none';loadLevel(level+1);last=performance.now();raf=requestAnimationFrame(loop);}else{start();}};
+// Keep rendering crisp after orientation changes.
+window.addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.left=false;keys.right=false}});
+})();
 </script></body></html>
